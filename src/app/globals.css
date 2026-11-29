@@ -37,3 +37,6 @@
 @media(max-width:650px){.visit{display:block;padding:76px 23px}.visit__intro h2{font-size:clamp(53px,14vw,70px);margin:18px 0}.visit__note{font-size:14px}.visit__details{min-width:0;width:100%;grid-template-columns:1fr 1fr;padding:22px 18px;gap:0 12px;margin-top:27px}.visit__details p{padding-bottom:16px}.visit__details p+p{padding-top:0;border-top:0}.visit__details p small{font-size:9px;min-height:24px}.visit__details p strong{font-size:16px;line-height:1.35}.visit__details p span{font-size:14px}.visit__details .text-link{grid-column:1/-1;min-height:56px;margin-top:3px;font-size:11px}}
 
 .visit__details p{display:flex;flex-direction:column;align-items:flex-start;gap:10px;margin:0;line-height:1.5}.visit__details p small,.visit__details p strong,.visit__details p span{display:block}.visit__details p small{margin-bottom:2px}
+
+:where(button,input,select,textarea,.header__cta,.button,.booking-card,.choice,.slot,.gallery__item,.visit__details,.admin-login,.admin-card,.admin-stat,.admin-booking,.admin-notice,.admin-empty,.admin-table-wrap){border-radius:5px}
+.gallery__item{overflow:hidden}.admin-button{border-radius:5px}
