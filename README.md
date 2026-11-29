@@ -22,12 +22,3 @@ npm run build
 npm start
 ```
 
-## Publicação no Vercel
-
-Consulte [DEPLOY_VERCEL.md](./DEPLOY_VERCEL.md) para importar este repositório e publicar o site.
-
-## Conteúdo e operação
-
-Os serviços, preços, barbeiro Eduardo Souza e endereço foram definidos com os dados fornecidos. O horário de atendimento ainda é demonstrativo. O formulário apresenta a seleção do serviço, profissional, data e horário no navegador; conecte-o a um backend ou canal de atendimento para receber reservas reais.
-
-Fontes das fotos: [IMAGE_SOURCES.md](./IMAGE_SOURCES.md). A logo transparente também é usada como favicon e ícone para dispositivos Apple.
