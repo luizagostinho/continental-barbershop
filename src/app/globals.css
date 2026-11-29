@@ -40,3 +40,12 @@
 
 :where(button,input,select,textarea,.header__cta,.button,.booking-card,.choice,.slot,.gallery__item,.visit__details,.admin-login,.admin-card,.admin-stat,.admin-booking,.admin-notice,.admin-empty,.admin-table-wrap){border-radius:5px}
 .gallery__item{overflow:hidden}.admin-button{border-radius:5px}
+body{font-size:15px}
+.eyebrow{font-size:11px}.nav a,.header__cta{font-size:11px}.brand span{font-size:11px}.brand small{font-size:9px}
+.hero__copy{font-size:16px}.button{font-size:10px}.text-link{font-size:12px}.hero__caption{font-size:9px}
+.intro__grid p,.section-head>p{font-size:14px}.service__index,.service__time{font-size:10px}.service h3{font-size:17px}.service__main p{font-size:11px}.service__price{font-size:14px}
+.gallery__item figcaption{font-size:11px}.team-note>p{font-size:12px}.booking__intro>p:not(.eyebrow){font-size:14px}.booking__hours span,.booking-card__head,.booking-card label,.field-hint{font-size:10px}.booking__hours strong{font-size:12px}.booking-card fieldset legend{font-size:11px}.choice span{font-size:11px}.choice small{font-size:10px}.slot{font-size:11px}.booking-card__foot{font-size:10px}
+.footer>p,.footer__right{font-size:10px}.visit__note{font-size:16px}
+.admin-heading p{font-size:13px}.admin-stat span,.admin-table th,.admin-table td,.admin-booking p{font-size:11px}.admin-booking h3{font-size:15px}.admin-login label,.admin-actions input,.admin-actions select,.admin-client input{font-size:11px}
+@media(max-width:650px){.brand span{font-size:9px}.brand small{font-size:8px}.nav a{font-size:12px}.header__cta{font-size:9px}.eyebrow,.hero__caption{font-size:9px}.hero__copy{font-size:14px}.button{font-size:9px}.text-link{font-size:11px}.intro__grid p,.section-head>p{font-size:13px}.service__index{font-size:9px}.service h3{font-size:14px}.service__main p{font-size:10px}.service__price{font-size:12px}.gallery__item figcaption{font-size:10px}.team-note>p{font-size:11px}.booking__intro>p:not(.eyebrow){font-size:13px}.booking-card__head,.booking-card label,.field-hint{font-size:9px}.booking-card fieldset legend{font-size:10px}.choice span{font-size:10px}.choice small{font-size:9px}.slot{font-size:10px}.booking-card__foot{font-size:10px}.footer>p,.footer__right{font-size:9px}.visit__note{font-size:15px}}.visit{background:var(--ink);color:var(--paper)}.visit h2{color:var(--paper)}.visit__intro h2{font-size:clamp(52px,6vw,74px);line-height:1.08;letter-spacing:-.025em}
+@media(max-width:650px){.visit__intro h2{font-size:clamp(44px,11vw,56px);line-height:1.1;letter-spacing:-.02em}}
