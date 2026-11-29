@@ -22,3 +22,7 @@ npm run build
 npm start
 ```
 
+## Link do site no Vercel:
+
+https://continental-barbershop.vercel.app/
+
