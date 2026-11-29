@@ -39,9 +39,15 @@ export function BarberSite() {
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     const intro = gsap.timeline({ defaults: { ease: "power3.out" } });
     intro.fromTo(".hero__image", { scale: 1.09 }, { scale: 1, duration: 1.8, ease: "power2.out" }, 0)
-      .fromTo(".hero__eyebrow, .hero__title, .hero__copy, .hero__actions", { y: 22, autoAlpha: 0 }, { y: 0, autoAlpha: 1, duration: 0.8, stagger: 0.12 }, 0.25);
-    gsap.utils.toArray<HTMLElement>("[data-reveal]").forEach((el) => {
-      gsap.fromTo(el, { y: 28, autoAlpha: 0 }, { y: 0, autoAlpha: 1, duration: 0.85, ease: "power3.out", scrollTrigger: { trigger: el, start: "top 86%", once: true } });
+      .fromTo(".hero__eyebrow", { x: -22, autoAlpha: 0 }, { x: 0, autoAlpha: 1, duration: 0.7 }, 0.25)
+      .fromTo(".hero__title", { y: 22, autoAlpha: 0 }, { y: 0, autoAlpha: 1, duration: 0.8 }, 0.32)
+      .fromTo(".hero__copy", { x: 22, autoAlpha: 0 }, { x: 0, autoAlpha: 1, duration: 0.7 }, 0.42)
+      .fromTo(".hero__actions", { y: 16, autoAlpha: 0 }, { y: 0, autoAlpha: 1, duration: 0.7 }, 0.52);
+    const revealDistance = window.innerWidth < 650 ? 16 : 26;
+    gsap.utils.toArray<HTMLElement>("[data-reveal]").forEach((el, index) => {
+      const direction = index % 3;
+      const from = direction === 0 ? { x: 0, y: 24 } : direction === 1 ? { x: -revealDistance, y: 0 } : { x: revealDistance, y: 0 };
+      gsap.fromTo(el, { ...from, autoAlpha: 0 }, { x: 0, y: 0, autoAlpha: 1, duration: 0.8, ease: "power3.out", scrollTrigger: { trigger: el, start: "top 86%", once: true } });
     });
     gsap.to(".hero__image", { yPercent: 8, ease: "none", scrollTrigger: { trigger: ".hero", start: "top top", end: "bottom top", scrub: 0.6 } });
   }, { scope: root });
