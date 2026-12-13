@@ -4,17 +4,10 @@ import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import { gsap, useGSAP } from "@/lib/gsap";
+import { minutesLabel, starterBarbers, starterServices, type BookingService } from "@/lib/booking-catalog";
+import { hasSupabaseConfig } from "@/lib/supabase/env";
+import { createClient as createSupabaseClient } from "@/lib/supabase/client";
 
-const services = [
-  { name: "Barba", detail: "", price: 25, time: "20min" },
-  { name: "Corte", detail: "", price: 40, time: "30min" },
-  { name: "Corte e barba", detail: "", price: 55, time: "40min" },
-  { name: "Corte e sobrancelha", detail: "", price: 45, time: "30min" },
-  { name: "Pezinho", detail: "", price: 20, time: "10min" },
-  { name: "Sobrancelha", detail: "", price: 15, time: "05min" },
-];
-const barbers = ["Eduardo Souza"];
-const slots = ["09:00", "10:00", "11:00", "13:00", "14:00", "15:00", "16:00", "17:00"];
 const localToday = new Date(Date.now() - new Date().getTimezoneOffset() * 60_000).toISOString().slice(0, 10);
 const photos = [
   { src: "/images/craft.jpg", alt: "Barbeiro trabalhando em um corte com precisão", label: "Precisão em cada gesto" },
@@ -28,11 +21,21 @@ function Brand({ footer = false }: { footer?: boolean }) {
 
 export function BarberSite() {
   const root = useRef<HTMLElement>(null);
-  const [service, setService] = useState(0);
-  const [barber, setBarber] = useState(barbers[0]);
+  const [services, setServices] = useState<BookingService[]>(starterServices);
+  const [barbers, setBarbers] = useState(starterBarbers);
+  const [service, setService] = useState(starterServices[0].id);
+  const [barber, setBarber] = useState(starterBarbers[0].id);
   const [date, setDate] = useState("");
   const [slot, setSlot] = useState("");
+  const [slots, setSlots] = useState<string[]>([]);
+  const [clientName, setClientName] = useState("");
+  const [clientPhone, setClientPhone] = useState("");
   const [confirmed, setConfirmed] = useState(false);
+  const [bookingReference, setBookingReference] = useState("");
+  const [bookingError, setBookingError] = useState("");
+  const [bookingBusy, setBookingBusy] = useState(false);
+  const [availabilityBusy, setAvailabilityBusy] = useState(false);
+  const [availabilityRefresh, setAvailabilityRefresh] = useState(0);
   const [menuOpen, setMenuOpen] = useState(false);
 
   useGSAP(() => {
@@ -58,9 +61,103 @@ export function BarberSite() {
     return () => window.removeEventListener("hashchange", onHash);
   }, []);
 
-  function submitBooking(e: FormEvent<HTMLFormElement>) {
+  useEffect(() => {
+    if (!hasSupabaseConfig()) return;
+    let active = true;
+    const supabase = createSupabaseClient();
+
+    async function loadOptions() {
+      const [{ data: dbServices }, { data: dbBarbers }] = await Promise.all([
+        supabase.from("services").select("id,name,price_cents,duration_minutes").eq("active", true).order("name"),
+        supabase.from("barbers").select("id,name").eq("active", true).order("name"),
+      ]);
+      if (!active) return;
+      if (dbServices?.length) {
+        setServices(dbServices.map((item) => ({
+          id: item.id,
+          name: item.name,
+          priceCents: item.price_cents,
+          durationMinutes: item.duration_minutes,
+          time: minutesLabel(item.duration_minutes),
+          price: item.price_cents / 100,
+        })));
+      }
+      if (dbBarbers?.length) {
+        setBarbers(dbBarbers);
+        setBarber((current) => dbBarbers.some((item) => item.id === current) ? current : dbBarbers[0].id);
+      }
+    }
+
+    void loadOptions();
+    return () => { active = false; };
+  }, []);
+
+  useEffect(() => {
+    if (!hasSupabaseConfig() || !date || !service || !barber) return;
+
+    let active = true;
+    async function loadSlots() {
+      setAvailabilityBusy(true);
+      setBookingError("");
+      const supabase = createSupabaseClient();
+      const { data, error } = await supabase.rpc("available_booking_slots", {
+        p_date: date,
+        p_service_id: service,
+        p_barber_id: barber,
+      });
+      if (active) {
+        if (error) setBookingError("Não foi possível consultar os horários agora.");
+        else setSlots((data ?? []).map((item: { slot_time: string }) => item.slot_time.slice(0, 5)));
+        setAvailabilityBusy(false);
+      }
+    }
+
+    void loadSlots();
+
+    return () => { active = false; };
+  }, [date, service, barber, availabilityRefresh]);
+
+  async function submitBooking(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    setConfirmed(true);
+    setBookingError("");
+    setConfirmed(false);
+    if (!hasSupabaseConfig()) {
+      setBookingError("O agendamento online está aguardando a configuração do banco de dados.");
+      return;
+    }
+
+    setBookingBusy(true);
+    try {
+      const supabase = createSupabaseClient();
+      const { data, error } = await supabase.rpc("create_barber_booking", {
+        p_client_name: clientName,
+        p_client_phone: clientPhone,
+        p_service_id: service,
+        p_barber_id: barber,
+        p_date: date,
+        p_start_time: `${slot}:00`,
+      });
+
+      if (error) {
+        if (error.code === "23P01" || error.message.includes("SLOT_TAKEN") || error.message.includes("SLOT_UNAVAILABLE")) {
+          setBookingError("Esse horário acabou de ficar indisponível. Escolha outro horário.");
+          setAvailabilityRefresh((version) => version + 1);
+        } else if (error.message.includes("INVALID_PHONE")) {
+          setBookingError("Confira o telefone informado e tente novamente.");
+        } else {
+          setBookingError("Não foi possível salvar o agendamento. Tente novamente em instantes.");
+        }
+        return;
+      }
+
+      setBookingReference(String(data));
+      setConfirmed(true);
+      setAvailabilityRefresh((version) => version + 1);
+    } catch {
+      setBookingError("Não foi possível conectar ao sistema de agendamento.");
+    } finally {
+      setBookingBusy(false);
+    }
   }
 
   return <main ref={root}>
@@ -76,17 +173,20 @@ export function BarberSite() {
 
     <section className="booking section" id="agendar"><div className="booking__intro" data-reveal><p className="eyebrow"><span/> SEU PRÓXIMO HORÁRIO</p><h2>Seu tempo.<br/><em>Bem aproveitado.</em></h2><p>Escolha o serviço, encontre seu barbeiro e reserve o melhor horário. O resto deixa com a gente.</p><div className="booking__hours"><span>HORÁRIO DE ATENDIMENTO</span><strong>SEG – SÁB <i/> 09h às 20h</strong></div></div><form className="booking-card" onSubmit={submitBooking} data-reveal>
       <div className="booking-card__head"><span>RESERVA ONLINE</span><span>01 — 04</span></div>
-      <fieldset><legend><span>01</span> Escolha o serviço</legend><div className="choice-grid">{services.map((s, i) => <button type="button" key={s.name} className={service === i ? "choice is-selected" : "choice"} onClick={() => setService(i)}><span>{s.name}</span><small>R$ {s.price.toFixed(2).replace(".", ",")} · {s.time}</small><i>{service === i ? "✓" : ""}</i></button>)}</div></fieldset>
-      <div className="booking-card__row"><label>SEU BARBEIRO<select value={barber} onChange={(e) => setBarber(e.target.value)}>{barbers.map((b) => <option key={b}>{b}</option>)}</select></label><label>DATA<input type="date" value={date} min={localToday} onChange={(e) => setDate(e.target.value)} required/></label></div>
-      <fieldset><legend><span>02</span> Selecione o horário</legend><div className="slots">{slots.map((s) => <button type="button" key={s} className={slot === s ? "slot is-selected" : "slot"} onClick={() => setSlot(s)}>{s}</button>)}</div>{!slot && <small className="field-hint">Escolha um horário disponível.</small>}</fieldset>
-      <label className="customer">SEU NOME<input type="text" placeholder="Como podemos chamar você?" required/></label>
-      <button className="button button--gold booking-submit" type="submit" disabled={!slot}>Confirmar reserva <span>↗</span></button>
-      {confirmed && <p className="booking-success" role="status">Seu horário ficou selecionado: {services[service].name.toLowerCase()} com {barber}, às {slot}. A confirmação final do agendamento é feita com a equipe Continental.</p>}
-      <p className="booking-card__foot">Seus dados são usados apenas para organizar seu atendimento.</p>
+      <fieldset><legend><span>01</span> Escolha o serviço</legend><div className="choice-grid">{services.map((s) => <button type="button" key={s.id} className={service === s.id ? "choice is-selected" : "choice"} onClick={() => { setService(s.id); setSlot(""); setSlots([]); setConfirmed(false); }}><span>{s.name}</span><small>R$ {s.price.toFixed(2).replace(".", ",")} · {s.time}</small><i>{service === s.id ? "✓" : ""}</i></button>)}</div></fieldset>
+      <div className="booking-card__row"><label>SEU BARBEIRO<select value={barber} onChange={(e) => { setBarber(e.target.value); setSlot(""); setSlots([]); setConfirmed(false); }}>{barbers.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}</select></label><label>DATA<input type="date" value={date} min={localToday} onChange={(e) => { setDate(e.target.value); setSlot(""); setSlots([]); setConfirmed(false); }} required/></label></div>
+      <fieldset><legend><span>02</span> Selecione o horário</legend><div className="slots">{slots.map((s) => <button type="button" key={s} className={slot === s ? "slot is-selected" : "slot"} onClick={() => { setSlot(s); setConfirmed(false); }}>{s}</button>)}</div>{availabilityBusy ? <small className="field-hint">Consultando horários...</small> : slots.length === 0 ? <small className="field-hint">{date ? "Não há horários disponíveis nesta data." : "Escolha uma data para consultar os horários."}</small> : null}</fieldset>
+      <label className="customer">SEU NOME<input type="text" value={clientName} onChange={(e) => setClientName(e.target.value)} placeholder="Como podemos chamar você?" autoComplete="name" minLength={2} maxLength={100} required/></label>
+      <label className="customer">SEU TELEFONE<input type="tel" value={clientPhone} onChange={(e) => setClientPhone(e.target.value)} placeholder="(16) 99999-9999" autoComplete="tel" inputMode="tel" required/></label>
+      <button className="button button--gold booking-submit" type="submit" disabled={!hasSupabaseConfig() || !slot || bookingBusy || availabilityBusy}>{bookingBusy ? "Salvando..." : "Confirmar reserva"} <span>↗</span></button>
+      {!hasSupabaseConfig() && <p className="booking-error" role="status">O agendamento será ativado após configurar o Supabase.</p>}
+      {bookingError && <p className="booking-error" role="alert">{bookingError}</p>}
+      {confirmed && <p className="booking-success" role="status">Agendamento registrado para {services.find((item) => item.id === service)?.name.toLowerCase()}, com {barbers.find((item) => item.id === barber)?.name}, em {new Date(`${date}T12:00:00`).toLocaleDateString("pt-BR")} às {slot}. Guarde o código {bookingReference.slice(0, 8).toUpperCase()}.</p>}
+      <p className="booking-card__foot">Seu telefone identifica seus agendamentos. Os dados ficam visíveis somente à equipe.</p>
     </form></section>
 
     <section className="visit section" id="visite" data-reveal><div className="visit__intro"><p className="eyebrow"><span/> ENCONTRE A CONTINENTAL</p><h2>A gente te<br/><em>espera em Ibaté.</em></h2><p className="visit__note">Seu próximo corte começa com uma visita.<br className="desktop-only"/> Chegue, relaxe e aproveite o café por nossa conta.</p></div><div className="visit__details"><p><small>ONDE ESTAMOS</small><strong>Rua Araraquara, 353</strong><span>Ibaté / São Paulo</span></p><p><small>QUANDO VISITAR</small><strong>Segunda a sábado</strong><span>Das 09h às 20h</span></p><a className="button button--gold visit__map-button" href="https://maps.google.com/?q=Rua+Araraquara,+353,+Ibat%C3%A9,+SP" target="_blank" rel="noreferrer">Como chegar <span>↗</span></a></div></section>
 
-    <footer className="footer"><Brand footer/><p>Estilo, atitude e cuidado<br/>em cada detalhe.</p><address></address><div className="footer__right"><a href="#inicio">Voltar ao início ↑</a><span>© {new Date().getFullYear()} Continental Barbearia</span></div></footer>
+    <footer className="footer"><Brand footer/><p>Estilo, atitude e cuidado<br/>em cada detalhe.</p><div className="footer__right"><a href="#inicio">Voltar ao início ↑</a><span>© {new Date().getFullYear()} Continental Barbearia</span></div></footer>
   </main>;
 }

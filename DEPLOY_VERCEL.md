@@ -15,7 +15,7 @@ Este projeto usa Next.js e pode ser implantado no Vercel sem adaptadores adicion
    - **Output Directory:** padrão do Next.js
 5. Clique em **Deploy**. O Vercel fornecerá uma URL `*.vercel.app` quando o deploy terminar.
 
-Não há variáveis de ambiente necessárias para a versão atual.
+Configure `NEXT_PUBLIC_SUPABASE_URL` e `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` em **Settings → Environment Variables** para Production e Preview. Veja [DATABASE_SETUP.md](./DATABASE_SETUP.md) para criar o banco e autorizar o proprietário. Não use a `service_role` key no Vercel para este app.
 
 ## Atualizações futuras
 
@@ -27,8 +27,9 @@ No projeto Vercel, abra **Settings → Domains**, adicione o domínio e configur
 
 ## Checklist antes de divulgar
 
-- Atualize o horário demonstrativo em `src/components/BarberSite.tsx`.
-- Conecte o formulário de reserva a um serviço real de agendamento, WhatsApp ou backend.
+- Confira os horários de funcionamento na tabela `business_hours` do Supabase.
 - Confira preços, duração e disponibilidade com a barbearia.
+- Crie o usuário do proprietário e associe-o à tabela `barber_admins`.
 - Revise a localização exibida no Google Maps.
+- Se necessário, conecte notificações de confirmação por WhatsApp ou e-mail.
 - Confira o deploy de produção em desktop e celular.
