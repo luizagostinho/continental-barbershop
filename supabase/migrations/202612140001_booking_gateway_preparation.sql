@@ -86,7 +86,15 @@ begin
   join pg_catalog.pg_roles granted_role on granted_role.oid = m.roleid
   join pg_catalog.pg_roles member_role on member_role.oid = m.member
   join pg_catalog.pg_roles grantor_role on grantor_role.oid = m.grantor
-  where m.member = v_role_oid OR m.roleid = v_role_oid;
+  where (m.member = v_role_oid OR m.roleid = v_role_oid)
+    -- Supabase grants its administrative postgres role membership in a
+    -- project role. This direction does not grant postgres privileges to
+    -- booking_gateway; all other memberships involving the gateway stay blocked.
+    and not (
+      member_role.rolname = 'postgres'
+      and granted_role.rolname = 'booking_gateway'
+      and grantor_role.rolname = 'supabase_admin'
+    );
 
   if v_membership_details is not null then
     raise exception using
