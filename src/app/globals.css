@@ -66,3 +66,121 @@ body{font-size:15px}
 @media(max-width:650px){.visit__intro h2{font-size:clamp(44px,11vw,56px);line-height:1.1;letter-spacing:-.02em}}.admin-description{font-size:12px;line-height:1.7;color:#aeb0b5;margin:-5px 0 20px}.admin-hours-card,.admin-fixed-card{margin-bottom:24px}.admin-hours-grid{display:grid;grid-template-columns:minmax(150px,1.4fr) minmax(110px,1fr) minmax(120px,.8fr) minmax(120px,.8fr);gap:12px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}.admin-hours-grid--head{font-size:9px;letter-spacing:.12em;text-transform:uppercase;color:var(--gold)}.admin-hours-grid strong{font-size:12px;font-weight:500}.admin-hours-grid input[type=time]{height:38px;background:#100d0f;border:1px solid var(--line);color:var(--paper);padding:0 9px}.admin-open-toggle{display:flex;gap:8px;align-items:center;color:#c9cdd2;font-size:11px}.admin-open-toggle input{accent-color:var(--gold)}.admin-hours-card>.admin-hours-grid{margin-top:10px}.admin-hours-card form>.admin-button{margin-top:16px}.admin-fixed-form{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:15px}.admin-fixed-form label{display:grid;gap:8px;color:#aeb0b5;font-size:10px;letter-spacing:.08em}.admin-fixed-form input,.admin-fixed-form select{height:42px;width:100%;min-width:0;background:#100d0f;border:1px solid var(--line);color:var(--paper);padding:0 10px;font-size:12px}.admin-fixed-form>.admin-button{align-self:end;min-height:42px}.admin-status--inactive{color:#9a9da3;border-color:#585b60}.admin-fixed-row>form{align-self:center}.admin-button--secondary{background:transparent;color:var(--paper);border:1px solid rgba(197,34,50,.6)}.admin-button--secondary:hover{background:rgba(197,34,50,.12)}.admin-history-row{grid-template-columns:minmax(180px,.8fr) minmax(280px,1.2fr) minmax(180px,.8fr)}.admin-history-time{display:grid;gap:8px}.admin-history-time span{font-size:9px;letter-spacing:.12em;color:#9a9da3}.admin-history-time strong{font-size:11px;font-weight:500;color:#e3e5e8}
 @media(max-width:850px){.admin-hours-grid{grid-template-columns:minmax(120px,1.2fr) 1fr 1fr 1fr;gap:8px}.admin-fixed-form{grid-template-columns:1fr 1fr}.admin-history-row{grid-template-columns:1fr 1fr}.admin-history-time{grid-column:1/-1}}
 @media(max-width:600px){.admin-hours-grid{grid-template-columns:1fr 1fr;gap:10px}.admin-hours-grid--head{display:none}.admin-hours-grid>strong{grid-column:span 2}.admin-open-toggle{grid-column:span 2}.admin-fixed-form{grid-template-columns:1fr}.admin-fixed-row,.admin-history-row{grid-template-columns:1fr}.admin-fixed-row>form,.admin-history-time{grid-column:auto}.admin-history-row .admin-history-time{grid-column:auto}}
+.turnstile-field{display:flex;justify-content:center;min-height:65px;margin:2px 0 4px}.turnstile-field .booking-error{align-self:center;text-align:center}
+
+/* Readable type scale across the public site and admin, with mobile-first control sizing. */
+body{font-size:16px;line-height:1.65}
+.eyebrow{font-size:clamp(10px,.82vw,12px);line-height:1.5}
+.nav a,.header__cta{font-size:clamp(10px,.8vw,12px)}
+.hero__copy{font-size:clamp(16px,1.15vw,18px);line-height:1.75}
+.button{font-size:clamp(11px,.82vw,13px);min-height:50px;line-height:1.35}
+.text-link{font-size:clamp(12px,.9vw,14px)}
+.intro__grid p,.section-head>p{font-size:clamp(15px,1.05vw,17px);line-height:1.8}
+.intro__rule{font-size:10px;line-height:1.6}
+.service h3{font-size:clamp(17px,1.2vw,19px)}
+.service__main p{font-size:13px;line-height:1.5}
+.service__price{font-size:clamp(14px,1vw,16px)}
+.gallery__item figcaption{font-size:clamp(12px,.9vw,14px);line-height:1.5}
+.team-note .eyebrow{font-size:11px}
+.team-note h3{font-size:clamp(21px,2vw,27px);line-height:1.35}
+.team-note>p{font-size:clamp(14px,1vw,16px);line-height:1.7}
+.booking__intro>p:not(.eyebrow){font-size:clamp(15px,1.05vw,17px);line-height:1.8}
+.booking__hours span,.booking-card__head{font-size:11px;line-height:1.5}
+.booking__hours strong{font-size:14px;line-height:1.5}
+.booking-card fieldset legend{font-size:14px;line-height:1.45}
+.booking-card label{font-size:12px;line-height:1.5;letter-spacing:.1em}
+.booking-card select,.booking-card input{min-height:48px;height:auto;font-size:16px;line-height:1.4;padding:10px 12px}
+.choice{min-height:64px;height:auto;padding:11px 32px 11px 13px}
+.choice span{font-size:14px;line-height:1.4}
+.choice small{font-size:12px;line-height:1.4}
+.slot{height:44px;font-size:14px}
+.field-hint{font-size:13px;line-height:1.55}
+.booking-error,.booking-success{font-size:14px;line-height:1.6}
+.booking-card__foot{font-size:12px;line-height:1.6}
+.visit__note{font-size:clamp(16px,1.1vw,18px);line-height:1.75}
+.visit__details p small{font-size:11px;line-height:1.5}
+.visit__details p strong{font-size:clamp(21px,2.2vw,29px);line-height:1.3}
+.visit__details p span{font-size:clamp(16px,1.25vw,18px);line-height:1.5}
+.footer>p,.footer__right{font-size:12px;line-height:1.6}
+.footer__address{font-size:13px;line-height:1.65}
+.admin-heading p,.admin-description{font-size:14px;line-height:1.7}
+.admin-stat span,.admin-table th,.admin-table td,.admin-booking p{font-size:12px;line-height:1.6}
+.admin-booking h3{font-size:16px;line-height:1.4}
+.admin-actions input,.admin-actions select,.admin-client input,.admin-fixed-form input,.admin-fixed-form select{font-size:14px;min-height:44px}
+.admin-actions button,.admin-button{font-size:12px;min-height:44px}
+
+@media(max-width:650px){
+  body{font-size:16px;line-height:1.7}
+  .header{padding-left:17px;padding-right:17px}
+  .brand span{font-size:9px;letter-spacing:.13em}
+  .brand small{font-size:8px;letter-spacing:.2em}
+  .header__cta{font-size:9px;letter-spacing:.07em;padding:10px 9px;margin-right:9px}
+  .nav a{font-size:13px;line-height:1.5}
+  .eyebrow{font-size:10px;letter-spacing:.16em}
+  .hero__content{margin-left:22px;margin-right:22px}
+  .hero__title{font-size:clamp(46px,14vw,70px);line-height:1.02;letter-spacing:-.035em}
+  .hero__copy{font-size:16px;line-height:1.7}
+  .hero__actions{gap:18px;flex-wrap:wrap}
+  .button{font-size:11px;min-height:50px;padding-left:17px;padding-right:17px;letter-spacing:.09em}
+  .text-link{font-size:12px;line-height:1.5}
+  .section h2{font-size:clamp(38px,10vw,54px);line-height:1.08;letter-spacing:-.025em}
+  .booking__intro h2{font-size:clamp(43px,11.5vw,60px);line-height:1.08}
+  .visit__intro h2{font-size:clamp(48px,12vw,64px);line-height:1.08}
+  .intro__grid p,.section-head>p{font-size:15px;line-height:1.75}
+  .intro__rule{font-size:9px;line-height:1.65;gap:12px}
+  .service{gap:12px;padding:20px 0}
+  .service__index{font-size:11px}
+  .service h3{font-size:16px;line-height:1.4}
+  .service__main p{font-size:13px}
+  .service__price{font-size:14px}
+  .gallery__item figcaption{font-size:12px;line-height:1.5}
+  .team-note{gap:16px}
+  .team-note .eyebrow{font-size:10px}
+  .team-note h3{font-size:clamp(19px,5.4vw,24px);line-height:1.4}
+  .team-note>p{font-size:14px;line-height:1.7}
+  .booking__intro>p:not(.eyebrow){font-size:15px;line-height:1.75}
+  .booking__hours{gap:11px}
+  .booking__hours span,.booking-card__head{font-size:11px;line-height:1.5}
+  .booking__hours strong{font-size:13px;line-height:1.6}
+  .booking-card{padding:24px 17px}
+  .booking-card__head{padding-bottom:15px;margin-bottom:21px}
+  .booking-card fieldset{margin-bottom:24px}
+  .booking-card fieldset legend{font-size:14px;line-height:1.5;margin-bottom:14px}
+  .booking-card label{font-size:11px;line-height:1.5;letter-spacing:.09em}
+  .booking-card select,.booking-card input{font-size:16px;min-height:48px;padding:10px}
+  .booking-card__row{gap:10px;margin-bottom:22px}
+  .choice-grid{gap:9px}
+  .choice{min-height:66px;padding:10px 27px 10px 10px}
+  .choice span{font-size:13px;line-height:1.35}
+  .choice small{font-size:11px;line-height:1.4;margin-top:4px}
+  .slots{gap:8px}
+  .slot{height:44px;font-size:14px}
+  .field-hint{font-size:13px;line-height:1.6}
+  .booking-error,.booking-success{font-size:14px;line-height:1.6}
+  .booking-card__foot{font-size:12px;line-height:1.6}
+  .visit__note{font-size:16px;line-height:1.75}
+  .visit__details p small{font-size:11px;line-height:1.5}
+  .visit__details p strong{font-size:20px;line-height:1.35}
+  .visit__details p span{font-size:16px;line-height:1.55}
+  .visit__details .text-link{font-size:12px;min-height:56px}
+  .footer>p,.footer__right{font-size:11px;line-height:1.6}
+  .footer__address{font-size:13px;line-height:1.6}
+  .admin-description,.admin-heading p{font-size:14px;line-height:1.7}
+  .admin-stat span,.admin-table th,.admin-table td,.admin-booking p{font-size:12px;line-height:1.6}
+  .admin-booking h3{font-size:16px;line-height:1.4}
+  .admin-actions input,.admin-actions select,.admin-client input,.admin-fixed-form input,.admin-fixed-form select{font-size:16px;min-height:46px}
+  .admin-actions button,.admin-button{font-size:12px;min-height:44px}
+}
+
+@media(max-width:360px){
+  .header{padding-left:13px;padding-right:13px}
+  .header__cta{font-size:8px;padding-left:7px;padding-right:7px;margin-right:7px}
+  .brand img{width:42px;height:42px}
+  .hero__title{font-size:clamp(44px,13.5vw,52px)}
+  .section{padding-left:19px;padding-right:19px}
+  .booking-card{padding-left:14px;padding-right:14px}
+  .choice{padding-left:8px;padding-right:24px}
+  .choice span{font-size:12px}
+  .choice small{font-size:10px}
+  .slot{font-size:13px}
+}

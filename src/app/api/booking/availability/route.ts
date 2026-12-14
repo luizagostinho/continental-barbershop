@@ -1,12 +1,18 @@
 import { NextResponse } from "next/server";
-import { createBookingSupabaseClient } from "@/lib/supabase/booking-server";
+import { getRetryAfterSeconds, limitAvailability } from "@/lib/booking/protection";
+import { readJsonBody } from "@/lib/booking/request-body";
+import { getAvailableBookingSlots } from "@/lib/supabase/booking-server";
 
 export const dynamic = "force-dynamic";
+export const runtime = "nodejs";
 
-function jsonError(message: string, status: number) {
+function jsonError(message: string, status: number, retryAfter?: number) {
   return NextResponse.json({ error: message }, {
     status,
-    headers: { "Cache-Control": "no-store" },
+    headers: {
+      "Cache-Control": "no-store",
+      ...(retryAfter ? { "Retry-After": String(retryAfter) } : {}),
+    },
   });
 }
 
@@ -21,32 +27,36 @@ function isShortId(value: unknown): value is string {
 }
 
 export async function POST(request: Request) {
-  let body: unknown;
   try {
-    body = await request.json();
+    const limit = await limitAvailability(request);
+    if (!limit.success) return jsonError("rate_limited", 429, getRetryAfterSeconds(limit.reset));
   } catch {
-    return jsonError("invalid_request", 400);
+    return jsonError("availability_unavailable", 503);
   }
 
+  const parsed = await readJsonBody(request, 4 * 1024);
+  if (!parsed.ok) {
+    return parsed.reason === "too_large"
+      ? jsonError("payload_too_large", 413)
+      : jsonError("invalid_request", 400);
+  }
+
+  const body = parsed.value;
   if (!body || typeof body !== "object") return jsonError("invalid_request", 400);
+
   const input = body as Record<string, unknown>;
   if (!isDate(input.date) || !isShortId(input.serviceId) || !isShortId(input.barberId)) {
     return jsonError("invalid_request", 400);
   }
 
   try {
-    const supabase = createBookingSupabaseClient();
-    const { data, error } = await supabase.rpc("available_booking_slots", {
-      p_date: input.date,
-      p_service_id: input.serviceId,
-      p_barber_id: input.barberId,
+    const slots = await getAvailableBookingSlots({
+      date: input.date,
+      serviceId: input.serviceId,
+      barberId: input.barberId,
     });
 
-    if (error) {
-      return jsonError("availability_unavailable", 503);
-    }
-
-    return NextResponse.json({ slots: data ?? [] }, {
+    return NextResponse.json({ slots }, {
       headers: { "Cache-Control": "no-store" },
     });
   } catch {

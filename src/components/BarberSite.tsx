@@ -1,12 +1,13 @@
 "use client";
 
 import Image from "next/image";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import { gsap, useGSAP } from "@/lib/gsap";
 import { minutesLabel, starterBarbers, starterServices, type BookingService } from "@/lib/booking-catalog";
 import { hasSupabaseConfig } from "@/lib/supabase/env";
 import { createClient as createSupabaseClient } from "@/lib/supabase/client";
+import { TurnstileWidget } from "@/components/TurnstileWidget";
 
 const localToday = new Date(Date.now() - new Date().getTimezoneOffset() * 60_000).toISOString().slice(0, 10);
 const photos = [
@@ -36,7 +37,10 @@ export function BarberSite() {
   const [bookingBusy, setBookingBusy] = useState(false);
   const [availabilityBusy, setAvailabilityBusy] = useState(false);
   const [availabilityRefresh, setAvailabilityRefresh] = useState(0);
+  const [turnstileToken, setTurnstileToken] = useState<string | null>(null);
+  const [turnstileResetVersion, setTurnstileResetVersion] = useState(0);
   const [menuOpen, setMenuOpen] = useState(false);
+  const handleTurnstileToken = useCallback((token: string | null) => setTurnstileToken(token), []);
 
   useGSAP(() => {
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
@@ -137,6 +141,10 @@ export function BarberSite() {
       setBookingError("O agendamento online está aguardando a configuração do banco de dados.");
       return;
     }
+    if (!turnstileToken) {
+      setBookingError("Conclua a verificação de segurança para continuar.");
+      return;
+    }
 
     setBookingBusy(true);
     try {
@@ -150,6 +158,7 @@ export function BarberSite() {
           barberId: barber,
           date,
           startTime: slot,
+          turnstileToken,
         }),
       });
       const result = await response.json() as { bookingId?: string; error?: string };
@@ -160,6 +169,10 @@ export function BarberSite() {
           setAvailabilityRefresh((version) => version + 1);
         } else if (result.error === "invalid_phone") {
           setBookingError("Confira o telefone informado e tente novamente.");
+        } else if (result.error === "rate_limited") {
+          setBookingError("Muitas tentativas em pouco tempo. Aguarde um pouco e tente novamente.");
+        } else if (result.error === "captcha_invalid") {
+          setBookingError("A verificação expirou ou não foi concluída. Tente novamente.");
         } else {
           setBookingError("Não foi possível salvar o agendamento. Tente novamente em instantes.");
         }
@@ -173,6 +186,8 @@ export function BarberSite() {
       setBookingError("Não foi possível conectar ao sistema de agendamento.");
     } finally {
       setBookingBusy(false);
+      setTurnstileToken(null);
+      setTurnstileResetVersion((version) => version + 1);
     }
   }
 
@@ -193,8 +208,9 @@ export function BarberSite() {
       <div className="booking-card__row"><label>SEU BARBEIRO<select value={barber} onChange={(e) => { setBarber(e.target.value); setSlot(""); setSlots([]); setConfirmed(false); }}>{barbers.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}</select></label><label>DATA<input type="date" value={date} min={localToday} onChange={(e) => { setDate(e.target.value); setSlot(""); setSlots([]); setConfirmed(false); }} required/></label></div>
       <fieldset><legend><span>02</span> Selecione o horário</legend><div className="slots">{slots.map((s) => <button type="button" key={s} className={slot === s ? "slot is-selected" : "slot"} onClick={() => { setSlot(s); setConfirmed(false); }}>{s}</button>)}</div>{availabilityBusy ? <small className="field-hint">Consultando horários...</small> : slots.length === 0 ? <small className="field-hint">{date ? "Não há horários disponíveis nesta data." : "Escolha uma data para consultar os horários."}</small> : null}</fieldset>
       <label className="customer">SEU NOME<input type="text" value={clientName} onChange={(e) => setClientName(e.target.value)} placeholder="Como podemos chamar você?" autoComplete="name" minLength={2} maxLength={100} required/></label>
-      <label className="customer">SEU TELEFONE<input type="tel" value={clientPhone} onChange={(e) => setClientPhone(e.target.value)} placeholder="(16) 99999-9999" autoComplete="tel" inputMode="tel" required/></label>
-      <button className="button button--gold booking-submit" type="submit" disabled={!hasSupabaseConfig() || !slot || bookingBusy || availabilityBusy}>{bookingBusy ? "Salvando..." : "Confirmar reserva"} <span>↗</span></button>
+      <label className="customer">SEU TELEFONE<input type="tel" value={clientPhone} onChange={(e) => setClientPhone(e.target.value)} placeholder="(16) 99999-9999" autoComplete="tel" inputMode="tel" maxLength={32} required/></label>
+      <TurnstileWidget onToken={handleTurnstileToken} resetVersion={turnstileResetVersion}/>
+      <button className="button button--gold booking-submit" type="submit" disabled={!hasSupabaseConfig() || !slot || !turnstileToken || bookingBusy || availabilityBusy}>{bookingBusy ? "Salvando..." : "Confirmar reserva"} <span>↗</span></button>
       {!hasSupabaseConfig() && <p className="booking-error" role="status">O agendamento será ativado após configurar o Supabase.</p>}
       {bookingError && <p className="booking-error" role="alert">{bookingError}</p>}
       {confirmed && <p className="booking-success" role="status">Agendamento registrado para {services.find((item) => item.id === service)?.name.toLowerCase()}, com {barbers.find((item) => item.id === barber)?.name}, em {new Date(`${date}T12:00:00`).toLocaleDateString("pt-BR")} às {slot}. Guarde o código {bookingReference.slice(0, 8).toUpperCase()}.</p>}

@@ -1,7 +1,10 @@
 import { NextResponse } from "next/server";
-import { createBookingSupabaseClient } from "@/lib/supabase/booking-server";
+import { getRetryAfterSeconds, limitBookingIp, limitBookingPhone, verifyBookingTurnstile } from "@/lib/booking/protection";
+import { readJsonBody } from "@/lib/booking/request-body";
+import { BookingDatabaseError, createBarberBooking } from "@/lib/supabase/booking-server";
 
 export const dynamic = "force-dynamic";
+export const runtime = "nodejs";
 
 type BookingInput = {
   clientName: string;
@@ -10,12 +13,16 @@ type BookingInput = {
   barberId: string;
   date: string;
   startTime: string;
+  turnstileToken: string;
 };
 
-function jsonError(error: string, status: number) {
+function jsonError(error: string, status: number, retryAfter?: number) {
   return NextResponse.json({ error }, {
     status,
-    headers: { "Cache-Control": "no-store" },
+    headers: {
+      "Cache-Control": "no-store",
+      ...(retryAfter ? { "Retry-After": String(retryAfter) } : {}),
+    },
   });
 }
 
@@ -29,9 +36,11 @@ function isValidBookingInput(value: unknown): value is BookingInput {
   if (!value || typeof value !== "object") return false;
   const input = value as Record<string, unknown>;
   return typeof input.clientName === "string"
+    && input.clientName.length <= 100
     && input.clientName.trim().length >= 2
     && input.clientName.trim().length <= 100
     && typeof input.clientPhone === "string"
+    && input.clientPhone.length <= 32
     && input.clientPhone.replace(/\D/g, "").length >= 10
     && input.clientPhone.replace(/\D/g, "").length <= 13
     && typeof input.serviceId === "string"
@@ -45,47 +54,68 @@ function isValidBookingInput(value: unknown): value is BookingInput {
     && typeof input.startTime === "string"
     && /^\d{2}:\d{2}$/.test(input.startTime)
     && Number(input.startTime.slice(0, 2)) <= 23
-    && Number(input.startTime.slice(3, 5)) <= 59;
+    && Number(input.startTime.slice(3, 5)) <= 59
+    && typeof input.turnstileToken === "string"
+    && input.turnstileToken.length > 0
+    && input.turnstileToken.length <= 2048;
 }
 
 export async function POST(request: Request) {
-  let body: unknown;
   try {
-    body = await request.json();
+    const limit = await limitBookingIp(request);
+    if (!limit.success) return jsonError("rate_limited", 429, getRetryAfterSeconds(limit.reset));
   } catch {
-    return jsonError("invalid_request", 400);
+    return jsonError("protection_unavailable", 503);
   }
 
+  const parsed = await readJsonBody(request, 8 * 1024);
+  if (!parsed.ok) {
+    return parsed.reason === "too_large"
+      ? jsonError("payload_too_large", 413)
+      : jsonError("invalid_request", 400);
+  }
+
+  const body = parsed.value;
   if (!isValidBookingInput(body)) return jsonError("invalid_request", 400);
 
+  const normalizedPhone = body.clientPhone.replace(/\D/g, "");
   try {
-    const supabase = createBookingSupabaseClient();
-    const { data, error } = await supabase.rpc("create_barber_booking", {
-      p_client_name: body.clientName.trim(),
-      p_client_phone: body.clientPhone,
-      p_service_id: body.serviceId,
-      p_barber_id: body.barberId,
-      p_date: body.date,
-      p_start_time: `${body.startTime}:00`,
+    const limit = await limitBookingPhone(normalizedPhone);
+    if (!limit.success) return jsonError("rate_limited", 429, getRetryAfterSeconds(limit.reset));
+  } catch {
+    return jsonError("protection_unavailable", 503);
+  }
+
+  let captchaValid: boolean;
+  try {
+    captchaValid = await verifyBookingTurnstile(body.turnstileToken);
+  } catch {
+    return jsonError("protection_unavailable", 503);
+  }
+  if (!captchaValid) return jsonError("captcha_invalid", 400);
+
+  try {
+    const bookingId = await createBarberBooking({
+      clientName: body.clientName.trim(),
+      clientPhone: body.clientPhone,
+      serviceId: body.serviceId,
+      barberId: body.barberId,
+      date: body.date,
+      startTime: body.startTime,
     });
 
-    if (error) {
-      if (error.code === "23P01" || error.message.includes("SLOT_TAKEN")
-        || error.message.includes("SLOT_UNAVAILABLE")
-        || error.message.includes("SLOT_RESERVED_FOR_FIXED_CLIENT")) {
-        return jsonError("slot_unavailable", 409);
-      }
-      if (error.message.includes("INVALID_PHONE")) return jsonError("invalid_phone", 400);
-      if (error.message.includes("INVALID_NAME")) return jsonError("invalid_name", 400);
-      if (error.message.includes("SERVICE_UNAVAILABLE")) return jsonError("service_unavailable", 400);
-      return jsonError("booking_unavailable", 503);
-    }
+    if (!bookingId) return jsonError("booking_unavailable", 503);
 
-    return NextResponse.json({ bookingId: data }, {
+    return NextResponse.json({ bookingId }, {
       status: 201,
       headers: { "Cache-Control": "no-store" },
     });
-  } catch {
+  } catch (error) {
+    if (error instanceof BookingDatabaseError) {
+      const status = error.safeCode === "slot_unavailable" ? 409
+        : error.safeCode === "booking_unavailable" ? 503 : 400;
+      return jsonError(error.safeCode, status);
+    }
     return jsonError("booking_unavailable", 503);
   }
 }
