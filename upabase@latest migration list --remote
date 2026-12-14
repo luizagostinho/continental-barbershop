@@ -1,0 +1,45 @@
+warning: in the working copy of 'supabase/migrations/202612140001_booking_gateway_preparation.sql', LF will be replaced by CRLF the next time Git touches it
+[1mdiff --git a/supabase/migrations/202612140001_booking_gateway_preparation.sql b/supabase/migrations/202612140001_booking_gateway_preparation.sql[m
+[1mindex dcf3234..8b01c38 100644[m
+[1m--- a/supabase/migrations/202612140001_booking_gateway_preparation.sql[m
+[1m+++ b/supabase/migrations/202612140001_booking_gateway_preparation.sql[m
+[36m@@ -56,6 +56,7 @@[m [mdo $privilege_audit$[m
+ declare[m
+   v_role_oid oid;[m
+   v_has_parameter_access boolean := false;[m
+[32m+[m[32m  v_membership_details text;[m
+ begin[m
+   select oid into strict v_role_oid[m
+   from pg_catalog.pg_roles[m
+[36m@@ -71,11 +72,26 @@[m [mbegin[m
+     raise exception 'booking_gateway role attributes exceed the preparation policy';[m
+   end if;[m
+ [m
+[31m-  if exists ([m
+[31m-    select 1 from pg_catalog.pg_auth_members m[m
+[31m-    where m.member = v_role_oid or m.roleid = v_role_oid[m
+[31m-  ) then[m
+[31m-    raise exception 'booking_gateway has a direct role membership or member';[m
+[32m+[m[32m  select pg_catalog.string_agg([m
+[32m+[m[32m    pg_catalog.format([m
+[32m+[m[32m      'member=%I, granted_role=%I, grantor=%I',[m
+[32m+[m[32m      member_role.rolname,[m
+[32m+[m[32m      granted_role.rolname,[m
+[32m+[m[32m      grantor_role.rolname[m
+[32m+[m[32m    ),[m
+[32m+[m[32m    '; ' order by member_role.rolname, granted_role.rolname, grantor_role.rolname[m
+[32m+[m[32m  )[m
+[32m+[m[32m  into v_membership_details[m
+[32m+[m[32m  from pg_catalog.pg_auth_members m[m
+[32m+[m[32m  join pg_catalog.pg_roles granted_role on granted_role.oid = m.roleid[m
+[32m+[m[32m  join pg_catalog.pg_roles member_role on member_role.oid = m.member[m
+[32m+[m[32m  join pg_catalog.pg_roles grantor_role on grantor_role.oid = m.grantor[m
+[32m+[m[32m  where m.member = v_role_oid OR m.roleid = v_role_oid;[m
+[32m+[m
+[32m+[m[32m  if v_membership_details is not null then[m
+[32m+[m[32m    raise exception using[m
+[32m+[m[32m      message = 'booking_gateway has a direct role membership or member',[m
+[32m+[m[32m      detail = v_membership_details;[m
+   end if;[m
+ [m
+   if exists ([m

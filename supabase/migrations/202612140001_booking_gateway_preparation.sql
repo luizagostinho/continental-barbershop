@@ -56,6 +56,7 @@ do $privilege_audit$
 declare
   v_role_oid oid;
   v_has_parameter_access boolean := false;
+  v_membership_details text;
 begin
   select oid into strict v_role_oid
   from pg_catalog.pg_roles
@@ -71,11 +72,26 @@ begin
     raise exception 'booking_gateway role attributes exceed the preparation policy';
   end if;
 
-  if exists (
-    select 1 from pg_catalog.pg_auth_members m
-    where m.member = v_role_oid or m.roleid = v_role_oid
-  ) then
-    raise exception 'booking_gateway has a direct role membership or member';
+  select pg_catalog.string_agg(
+    pg_catalog.format(
+      'member=%I, granted_role=%I, grantor=%I',
+      member_role.rolname,
+      granted_role.rolname,
+      grantor_role.rolname
+    ),
+    '; ' order by member_role.rolname, granted_role.rolname, grantor_role.rolname
+  )
+  into v_membership_details
+  from pg_catalog.pg_auth_members m
+  join pg_catalog.pg_roles granted_role on granted_role.oid = m.roleid
+  join pg_catalog.pg_roles member_role on member_role.oid = m.member
+  join pg_catalog.pg_roles grantor_role on grantor_role.oid = m.grantor
+  where m.member = v_role_oid OR m.roleid = v_role_oid;
+
+  if v_membership_details is not null then
+    raise exception using
+      message = 'booking_gateway has a direct role membership or member',
+      detail = v_membership_details;
   end if;
 
   if exists (
