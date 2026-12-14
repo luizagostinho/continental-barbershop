@@ -96,25 +96,37 @@ export function BarberSite() {
     if (!hasSupabaseConfig() || !date || !service || !barber) return;
 
     let active = true;
+    const controller = new AbortController();
     async function loadSlots() {
       setAvailabilityBusy(true);
       setBookingError("");
-      const supabase = createSupabaseClient();
-      const { data, error } = await supabase.rpc("available_booking_slots", {
-        p_date: date,
-        p_service_id: service,
-        p_barber_id: barber,
-      });
-      if (active) {
-        if (error) setBookingError("Não foi possível consultar os horários agora.");
-        else setSlots((data ?? []).map((item: { slot_time: string }) => item.slot_time.slice(0, 5)));
-        setAvailabilityBusy(false);
+      try {
+        const response = await fetch("/api/booking/availability", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ date, serviceId: service, barberId: barber }),
+          signal: controller.signal,
+        });
+        const result = await response.json() as {
+          slots?: { slot_time: string }[];
+        };
+
+        if (!active) return;
+        if (!response.ok) setBookingError("Não foi possível consultar os horários agora.");
+        else setSlots((result.slots ?? []).map((item) => item.slot_time.slice(0, 5)));
+      } catch {
+        if (active) setBookingError("Não foi possível consultar os horários agora.");
+      } finally {
+        if (active) setAvailabilityBusy(false);
       }
     }
 
     void loadSlots();
 
-    return () => { active = false; };
+    return () => {
+      active = false;
+      controller.abort();
+    };
   }, [date, service, barber, availabilityRefresh]);
 
   async function submitBooking(e: FormEvent<HTMLFormElement>) {
@@ -128,21 +140,25 @@ export function BarberSite() {
 
     setBookingBusy(true);
     try {
-      const supabase = createSupabaseClient();
-      const { data, error } = await supabase.rpc("create_barber_booking", {
-        p_client_name: clientName,
-        p_client_phone: clientPhone,
-        p_service_id: service,
-        p_barber_id: barber,
-        p_date: date,
-        p_start_time: `${slot}:00`,
+      const response = await fetch("/api/bookings", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          clientName,
+          clientPhone,
+          serviceId: service,
+          barberId: barber,
+          date,
+          startTime: slot,
+        }),
       });
+      const result = await response.json() as { bookingId?: string; error?: string };
 
-      if (error) {
-        if (error.code === "23P01" || error.message.includes("SLOT_TAKEN") || error.message.includes("SLOT_UNAVAILABLE")) {
+      if (!response.ok) {
+        if (result.error === "slot_unavailable") {
           setBookingError("Esse horário acabou de ficar indisponível. Escolha outro horário.");
           setAvailabilityRefresh((version) => version + 1);
-        } else if (error.message.includes("INVALID_PHONE")) {
+        } else if (result.error === "invalid_phone") {
           setBookingError("Confira o telefone informado e tente novamente.");
         } else {
           setBookingError("Não foi possível salvar o agendamento. Tente novamente em instantes.");
@@ -150,7 +166,7 @@ export function BarberSite() {
         return;
       }
 
-      setBookingReference(String(data));
+      setBookingReference(String(result.bookingId ?? ""));
       setConfirmed(true);
       setAvailabilityRefresh((version) => version + 1);
     } catch {
