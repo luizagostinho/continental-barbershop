@@ -22,6 +22,15 @@ type SupabaseRpcError = {
   message?: string;
 };
 
+export type PublicBlockedDatesErrorCode = "rpc_unavailable" | "permission_denied" | "unavailable";
+
+export class PublicBlockedDatesError extends Error {
+  constructor(readonly safeCode: PublicBlockedDatesErrorCode) {
+    super(safeCode);
+    this.name = "PublicBlockedDatesError";
+  }
+}
+
 /**
  * Server-side Supabase client for the public booking gateway.
  *
@@ -46,6 +55,7 @@ function classifyBookingError(error: SupabaseRpcError): BookingDatabaseError {
 
   if (error.code === "23P01" || message.includes("SLOT_TAKEN")
     || message.includes("SLOT_UNAVAILABLE")
+    || message.includes("BARBER_DAY_BLOCKED")
     || message.includes("SLOT_RESERVED_FOR_FIXED_CLIENT")) {
     return new BookingDatabaseError("slot_unavailable");
   }
@@ -91,4 +101,27 @@ export async function getAvailableBookingSlots(input: {
 
   if (error) throw classifyBookingError(error);
   return data ?? [];
+}
+
+export async function getPublicBarberBlockedDates(input: {
+  barberId: string;
+  fromDate: string;
+  toDate: string;
+}) {
+  const supabase = createBookingSupabaseClient();
+  const { data, error } = await supabase.rpc("public_barber_blocked_dates", {
+    p_barber_id: input.barberId,
+    p_from_date: input.fromDate,
+    p_to_date: input.toDate,
+  });
+
+  if (error) {
+    // Keep PostgREST diagnostics server-side and limited to its stable error code.
+    console.error("Public blocked-date RPC failed", { code: error.code ?? "unknown" });
+    const safeCode: PublicBlockedDatesErrorCode = ["PGRST202", "42883"].includes(error.code ?? "")
+      ? "rpc_unavailable"
+      : error.code === "42501" ? "permission_denied" : "unavailable";
+    throw new PublicBlockedDatesError(safeCode);
+  }
+  return ((data ?? []) as { blocked_date: string }[]).map((row) => row.blocked_date);
 }

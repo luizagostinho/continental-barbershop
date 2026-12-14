@@ -117,6 +117,37 @@ before insert or update of client_id, service_id, barber_id, weekday, start_time
 on public.fixed_appointments
 for each row execute function public.guard_fixed_appointment_schedule();
 
+-- Serialize every opening-hours change against booking, fixed-appointment,
+-- and day-block operations. Acquire all weekly locks in the same key order
+-- used by those operations: barber first, then weekday.
+create or replace function public.lock_business_hours_schedule_statement()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_lock record;
+begin
+  for v_lock in
+    select b.id as barber_id, d.weekday
+    from public.barbers b
+    cross join pg_catalog.generate_series(0, 6) as d(weekday)
+    order by b.id, d.weekday
+  loop
+    perform pg_catalog.pg_advisory_xact_lock(
+      pg_catalog.hashtext(v_lock.barber_id), v_lock.weekday
+    );
+  end loop;
+
+  return null;
+end;
+$$;
+
+create trigger business_hours_lock_schedule
+before update on public.business_hours
+for each statement execute function public.lock_business_hours_schedule_statement();
+
 create or replace function public.guard_business_hours_change()
 returns trigger
 language plpgsql
@@ -167,6 +198,14 @@ begin
     return new;
   end if;
 
+  -- Keep this order consistent with fixed-appointment and day-block changes.
+  perform pg_catalog.pg_advisory_xact_lock(
+    pg_catalog.hashtext(new.barber_id), extract(dow from new.appointment_date)::integer
+  );
+  perform pg_catalog.pg_advisory_xact_lock(
+    pg_catalog.hashtext(new.barber_id), pg_catalog.hashtext(new.appointment_date::text)
+  );
+
   select opens_at, closes_at into v_open, v_close
   from public.business_hours
   where weekday = extract(dow from new.appointment_date)::smallint and is_open;
@@ -174,9 +213,6 @@ begin
   if not found or new.end_time <= new.start_time or new.start_time < v_open or new.end_time > v_close then
     raise exception using message = 'SLOT_UNAVAILABLE', errcode = 'P0001';
   end if;
-
-  perform pg_advisory_xact_lock(hashtext(new.barber_id), extract(dow from new.appointment_date)::integer);
-  perform pg_advisory_xact_lock(hashtext(new.barber_id), hashtext(new.appointment_date::text));
 
   if exists (
     select 1 from public.fixed_appointments f

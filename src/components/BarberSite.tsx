@@ -8,8 +8,8 @@ import { minutesLabel, starterBarbers, starterServices, type BookingService } fr
 import { hasSupabaseConfig } from "@/lib/supabase/env";
 import { createClient as createSupabaseClient } from "@/lib/supabase/client";
 import { TurnstileWidget } from "@/components/TurnstileWidget";
+import { BookingCalendar } from "@/components/BookingCalendar";
 
-const localToday = new Date(Date.now() - new Date().getTimezoneOffset() * 60_000).toISOString().slice(0, 10);
 const photos = [
   { src: "/images/craft.jpg", alt: "Barbeiro trabalhando em um corte com precisão", label: "Precisão em cada gesto" },
   { src: "/images/interior-new.jpg", alt: "Interior acolhedor de uma barbearia premium", label: "Um espaço para desacelerar" },
@@ -26,6 +26,7 @@ export function BarberSite() {
   const [barbers, setBarbers] = useState(starterBarbers);
   const [service, setService] = useState(starterServices[0].id);
   const [barber, setBarber] = useState(starterBarbers[0].id);
+  const [closedWeekdays, setClosedWeekdays] = useState([0]);
   const [date, setDate] = useState("");
   const [slot, setSlot] = useState("");
   const [slots, setSlots] = useState<string[]>([]);
@@ -41,6 +42,12 @@ export function BarberSite() {
   const [turnstileResetVersion, setTurnstileResetVersion] = useState(0);
   const [menuOpen, setMenuOpen] = useState(false);
   const handleTurnstileToken = useCallback((token: string | null) => setTurnstileToken(token), []);
+  const handleDateSelect = useCallback((nextDate: string) => {
+    setDate(nextDate);
+    setSlot("");
+    setSlots([]);
+    setConfirmed(false);
+  }, []);
 
   useGSAP(() => {
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
@@ -71,9 +78,10 @@ export function BarberSite() {
     const supabase = createSupabaseClient();
 
     async function loadOptions() {
-      const [{ data: dbServices }, { data: dbBarbers }] = await Promise.all([
+      const [{ data: dbServices }, { data: dbBarbers }, { data: dbHours }] = await Promise.all([
         supabase.from("services").select("id,name,price_cents,duration_minutes").eq("active", true).order("name"),
         supabase.from("barbers").select("id,name").eq("active", true).order("name"),
+        supabase.from("business_hours").select("weekday,is_open"),
       ]);
       if (!active) return;
       if (dbServices?.length) {
@@ -90,6 +98,7 @@ export function BarberSite() {
         setBarbers(dbBarbers);
         setBarber((current) => dbBarbers.some((item) => item.id === current) ? current : dbBarbers[0].id);
       }
+      if (dbHours?.length) setClosedWeekdays(dbHours.filter((item) => !item.is_open).map((item) => item.weekday));
     }
 
     void loadOptions();
@@ -205,7 +214,7 @@ export function BarberSite() {
     <section className="booking section" id="agendar"><div className="booking__intro" data-reveal><p className="eyebrow"><span/> SEU PRÓXIMO HORÁRIO</p><h2>Seu tempo.<br/><em>Bem aproveitado.</em></h2><p>Escolha o serviço, encontre seu barbeiro e reserve o melhor horário. O resto deixa com a gente.</p><div className="booking__hours"><span>HORÁRIO DE ATENDIMENTO</span><strong>SEG – SÁB <i/> 09h às 20h</strong></div></div><form className="booking-card" onSubmit={submitBooking} data-reveal>
       <div className="booking-card__head"><span>RESERVA ONLINE</span><span>01 — 04</span></div>
       <fieldset><legend><span>01</span> Escolha o serviço</legend><div className="choice-grid">{services.map((s) => <button type="button" key={s.id} className={service === s.id ? "choice is-selected" : "choice"} onClick={() => { setService(s.id); setSlot(""); setSlots([]); setConfirmed(false); }}><span>{s.name}</span><small>R$ {s.price.toFixed(2).replace(".", ",")} · {s.time}</small><i>{service === s.id ? "✓" : ""}</i></button>)}</div></fieldset>
-      <div className="booking-card__row"><label>SEU BARBEIRO<select value={barber} onChange={(e) => { setBarber(e.target.value); setSlot(""); setSlots([]); setConfirmed(false); }}>{barbers.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}</select></label><label>DATA<input type="date" value={date} min={localToday} onChange={(e) => { setDate(e.target.value); setSlot(""); setSlots([]); setConfirmed(false); }} required/></label></div>
+      <div className="booking-card__row"><label>SEU BARBEIRO<select value={barber} onChange={(e) => { setBarber(e.target.value); setSlot(""); setSlots([]); setConfirmed(false); }}>{barbers.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}</select></label><div className="booking-calendar-field"><span>DATA</span><BookingCalendar barberId={barber} selectedDate={date} closedWeekdays={closedWeekdays} onSelect={handleDateSelect}/></div></div>
       <fieldset><legend><span>02</span> Selecione o horário</legend><div className="slots">{slots.map((s) => <button type="button" key={s} className={slot === s ? "slot is-selected" : "slot"} onClick={() => { setSlot(s); setConfirmed(false); }}>{s}</button>)}</div>{availabilityBusy ? <small className="field-hint">Consultando horários...</small> : slots.length === 0 ? <small className="field-hint">{date ? "Não há horários disponíveis nesta data." : "Escolha uma data para consultar os horários."}</small> : null}</fieldset>
       <label className="customer">SEU NOME<input type="text" value={clientName} onChange={(e) => setClientName(e.target.value)} placeholder="Como podemos chamar você?" autoComplete="name" minLength={2} maxLength={100} required/></label>
       <label className="customer">SEU TELEFONE<input type="tel" value={clientPhone} onChange={(e) => setClientPhone(e.target.value)} placeholder="(16) 99999-9999" autoComplete="tel" inputMode="tel" maxLength={32} required/></label>

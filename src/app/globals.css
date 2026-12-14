@@ -179,8 +179,102 @@ body{font-size:16px;line-height:1.65}
   .hero__title{font-size:clamp(44px,13.5vw,52px)}
   .section{padding-left:19px;padding-right:19px}
   .booking-card{padding-left:14px;padding-right:14px}
+}
+
+/* Full-day availability calendars (public booking and admin schedule). */
+.booking-card__row{align-items:start}
+.booking-calendar-field{min-width:0;display:flex;flex-direction:column;gap:9px;color:#a9abb0;font-size:10px;letter-spacing:.1em}
+.booking-calendar,.admin-day-calendar{min-width:0;border:1px solid rgba(255,255,255,.12);background:#171315;padding:12px}
+.booking-calendar__header,.admin-day-calendar__header{display:grid;grid-template-columns:38px 1fr 38px;align-items:center;text-align:center;margin-bottom:10px}
+.booking-calendar__header strong,.admin-day-calendar__header strong{font-size:13px;line-height:1.4;font-weight:500;color:var(--paper);text-transform:capitalize}
+.booking-calendar__header button,.admin-day-calendar__header button{height:36px;border:1px solid var(--line);background:#211f1d;color:var(--paper);font-size:22px;cursor:pointer}
+.booking-calendar__header button:disabled,.admin-day-calendar__header button:disabled{opacity:.4;cursor:not-allowed}
+.booking-calendar__grid,.admin-day-calendar__grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.booking-calendar__weekday,.admin-day-calendar__weekday{display:grid;place-items:center;min-height:28px;color:#9c958e;font-size:10px;font-weight:600;letter-spacing:.03em}
+.booking-calendar__empty,.admin-day-calendar__empty{min-height:34px}
+.booking-calendar__day,.admin-day-calendar__day{min-width:0;min-height:34px;border:1px solid transparent;background:#211f1d;color:#ede9e3;font-size:12px;cursor:pointer;transition:background .16s,border-color .16s,color .16s}
+.booking-calendar__day:not(:disabled):hover,.admin-day-calendar__day:not(:disabled):hover{border-color:var(--gold);color:var(--gold)}
+.booking-calendar__day--blocked,.admin-day-calendar__day.is-blocked{background:#08090b;color:#858991;border-color:#383a40;text-decoration:line-through;cursor:not-allowed}
+.booking-calendar__day--past,.admin-day-calendar__day.is-past{background:#1b1a1b;color:#55565b;cursor:not-allowed}
+.booking-calendar__day.is-selected,.admin-day-calendar__day.is-selected{background:var(--gold);border-color:var(--gold);color:#160d0f;font-weight:700}
+.booking-calendar__day:disabled{opacity:1}
+.booking-calendar__legend,.admin-day-calendar__legend{display:flex;flex-wrap:wrap;gap:10px 16px;margin-top:12px;color:#aaa39b;font-size:10px;line-height:1.5}
+.booking-calendar__legend span,.admin-day-calendar__legend span{display:inline-flex;align-items:center;gap:6px}
+.booking-calendar__legend i,.admin-day-calendar__legend i{display:inline-block;width:10px;height:10px;border:1px solid #696b70;background:#211f1d}
+.booking-calendar__legend .booking-calendar__legend-blocked,.admin-day-calendar__legend i.is-blocked{background:#08090b;border-color:#55585e}
+.booking-calendar__legend .booking-calendar__legend-past,.admin-day-calendar__legend i.is-past{background:#1b1a1b;border-color:#303034}
+.admin-day-calendar__legend i.is-selected{background:var(--gold);border-color:var(--gold)}
+.booking-calendar__message{margin:9px 0 0;color:#aaa39b;font-size:11px;line-height:1.5;letter-spacing:0}
+.booking-calendar__message--error{color:#e9a49d}
+.booking-calendar__error{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.booking-calendar__error button{min-height:36px;padding:0 10px;border:1px solid rgba(197,34,50,.55);background:transparent;color:var(--paper);font-size:11px;cursor:pointer}
+.admin-unavailable-card{margin:24px 0}
+.admin-unavailable-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:20px}
+.admin-unavailable-heading .admin-section-title{margin:0 0 12px}
+.admin-unavailable-heading .admin-description{margin:0 0 18px}
+.admin-unavailable-barber,.admin-day-block-form label{display:grid;gap:8px;color:#aeb0b5;font-size:12px;line-height:1.5}
+.admin-unavailable-barber select,.admin-day-block-form select{min-height:44px;max-width:100%;background:#100d0f;border:1px solid var(--line);color:var(--paper);padding:8px 10px;font-size:14px}
+.admin-unavailable-layout{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(230px,.8fr);gap:18px;align-items:start}
+.admin-day-calendar{padding:16px}
+.admin-day-calendar__grid{gap:6px}
+.admin-day-calendar__day{min-height:42px;font-size:14px}
+.admin-day-block-form{display:grid;gap:14px;padding:17px;border:1px solid var(--line);background:#171315}
+.admin-day-block-form__label{margin:0;color:var(--gold);font-size:11px;letter-spacing:.1em;text-transform:uppercase}
+.admin-day-block-form__dates{display:flex;flex-wrap:wrap;gap:7px}
+.admin-day-block-form__dates span{padding:6px 8px;border:1px solid rgba(197,34,50,.45);color:var(--paper);font-size:11px;line-height:1.4}
+.admin-flash--warning{border-color:rgba(224,167,91,.6);color:#f0d1a4}
+.admin-day-conflicts{margin-top:14px;padding:16px;border:1px solid rgba(224,167,91,.5);background:rgba(224,167,91,.07);color:#e7ded1}
+.admin-day-conflicts p{margin:0 0 10px;font-size:13px;line-height:1.65}
+.admin-day-conflicts p:last-child{margin:10px 0 0;color:#b8afa2}
+.admin-day-conflicts ul{display:grid;gap:8px;margin:0;padding:0;list-style:none}
+.admin-day-conflicts li{display:flex;flex-wrap:wrap;gap:4px 12px;padding:9px 0;border-top:1px solid rgba(255,255,255,.08);font-size:12px;line-height:1.5}
+.admin-day-conflicts li strong{color:#f1d7ae;font-weight:600}
+.admin-day-conflicts li span{color:#c9c2b8}
+.admin-day-block-list{margin-top:24px}
+.admin-day-block-list h3{margin:0 0 10px;font:400 20px var(--serif)}
+.admin-day-block-row{display:flex;justify-content:space-between;align-items:center;gap:14px;padding:12px 0;border-top:1px solid var(--line)}
+.admin-day-block-row>div{display:grid;gap:4px}
+.admin-day-block-row strong{font-size:13px;font-weight:500}
+.admin-day-block-row span{color:#a8a198;font-size:11px}
+
+/* Public booking date picker: centered, compact and fluid below the barber selector. */
+.booking-card__row{grid-template-columns:minmax(0,1fr);min-width:0;max-width:100%}
+.booking-card__row>label,.booking-card__row>.booking-calendar-field{width:100%;max-width:350px;justify-self:center}
+.booking-calendar-field{align-items:stretch}
+.booking-calendar{width:100%;max-width:350px;margin-inline:auto;box-sizing:border-box;overflow:hidden}
+.booking-calendar__header{grid-template-columns:38px minmax(0,1fr) 38px}
+.booking-calendar__header strong{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.booking-calendar__header button{width:100%;min-width:0;height:40px;min-height:40px;padding:0;line-height:1}
+.booking-calendar__grid{width:100%;min-width:0;grid-template-columns:repeat(7,minmax(0,1fr));gap:clamp(2px,.7vw,4px)}
+.booking-calendar__weekday{min-width:0;overflow:hidden;white-space:nowrap;font-size:clamp(9px,2vw,10px)}
+.booking-calendar__day{width:100%;min-width:0;height:40px;min-height:40px;aspect-ratio:auto;padding:0;line-height:1;font-size:clamp(12px,1.7vw,14px)}
+.booking-calendar__day--closed{background:#29272a;color:#85828a;border-color:#3b393e;cursor:not-allowed}
+.booking-calendar__legend{gap:7px 12px;font-size:clamp(9px,1.2vw,10px)}
+.booking-calendar__legend .booking-calendar__legend-closed{background:#29272a;border-color:#525055}
+
+@media(max-width:700px){
+  .admin-unavailable-heading{display:grid}
+  .admin-unavailable-layout{grid-template-columns:1fr}
+  .admin-day-calendar{padding:12px}
+  .admin-day-calendar__day{min-height:40px}
+}
+@media(max-width:420px){
+  .admin-day-calendar__grid{gap:3px}
+  .admin-day-calendar__day{min-height:36px;font-size:12px}
+  .admin-day-calendar__weekday{font-size:9px}
+  .admin-day-block-row{align-items:flex-start;flex-direction:column}
+}
+@media(max-width:360px){
   .choice{padding-left:8px;padding-right:24px}
   .choice span{font-size:12px}
   .choice small{font-size:10px}
   .slot{font-size:13px}
+}
+
+@media(max-width:480px){
+  .booking-calendar{padding:9px}
+  .booking-calendar__grid{gap:2px}
+  .booking-calendar__empty{min-height:32px}
+  .booking-calendar__legend{column-gap:8px}
+  .booking-calendar__error{align-items:flex-start;flex-direction:column}
 }

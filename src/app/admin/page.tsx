@@ -35,6 +35,7 @@ export default async function AdminDashboard({ searchParams }: PageProps<"/admin
     invalid: "Confira os dados e tente novamente.",
     "save-error": "Não foi possível salvar. Tente novamente.",
     "slot-taken": "Esse horário já está ocupado ou fora do expediente.",
+    "day-blocked": "Esse dia está bloqueado. Remova o bloqueio antes de reagendar para essa data.",
   };
 
   return <main className="admin-shell"><div className="admin-wrap"><AdminNav/><div className="admin-heading"><p className="eyebrow">CONTINENTAL · GESTÃO</p><h1>Agenda</h1><p>Agendamentos a partir de hoje, em ordem de horário.</p></div>{typeof params.notice === "string" && <p className="admin-flash" role="status">{notices[params.notice] ?? "Atualização concluída."}</p>}{error && <p className="admin-flash" role="alert">Não foi possível carregar a agenda.</p>}

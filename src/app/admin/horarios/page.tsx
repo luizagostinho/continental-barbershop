@@ -2,6 +2,7 @@ import { hasSupabaseConfig } from "@/lib/supabase/env";
 import { requireAdmin } from "@/lib/supabase/admin";
 import { AdminNav } from "../AdminNav";
 import { createFixedAppointment, setFixedAppointmentActive, updateBusinessHours } from "../actions";
+import { UnavailableDaysCalendar } from "@/components/admin/UnavailableDaysCalendar";
 
 const weekdays = ["Domingo", "Segunda-feira", "Terça-feira", "Quarta-feira", "Quinta-feira", "Sexta-feira", "Sábado"];
 type HoursRow = { weekday: number; opens_at: string; closes_at: string; is_open: boolean };
@@ -26,6 +27,7 @@ export default async function AdminHoursPage({ searchParams }: PageProps<"/admin
   const fixedAppointments = (fixedResult.data ?? []) as unknown as FixedRow[];
   const services = servicesResult.data ?? [];
   const barbers = barbersResult.data ?? [];
+  const currentMonth = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo" }).format(new Date()).slice(0, 7);
   const notices: Record<string, string> = {
     saved: "Dias e horários atualizados.",
     "fixed-saved": "Cliente fixo adicionado à agenda semanal.",
@@ -64,6 +66,8 @@ export default async function AdminHoursPage({ searchParams }: PageProps<"/admin
         <button className="admin-button" type="submit">Reservar horário fixo</button>
       </form>}
     </section>
+
+    <UnavailableDaysCalendar barbers={barbers} initialMonth={currentMonth} />
 
     <h2 className="admin-section-title">Agenda recorrente</h2>
     {fixedAppointments.length === 0 ? <p className="admin-empty">Nenhum cliente fixo cadastrado.</p> : <div className="admin-list">{fixedAppointments.map((item) => <article className="admin-booking admin-fixed-row" key={item.id}>
